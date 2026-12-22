@@ -1,0 +1,2 @@
+# Preserve the whitespace in the generated Material Web bundle's literals.
+web/src/main/resources/site/vendor/material-components.js -whitespace

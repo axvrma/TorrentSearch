@@ -31,7 +31,7 @@ installButton.addEventListener("click", async () => {
   }
   document.getElementById("install-secure").hidden = window.isSecureContext;
   document.getElementById("install-instructions").hidden = !window.isSecureContext;
-  installDialog.showModal();
+  installDialog.show();
 });
 
 if ("serviceWorker" in navigator && window.isSecureContext) {

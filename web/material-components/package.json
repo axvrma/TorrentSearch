@@ -1,0 +1,12 @@
+{
+  "name": "torrentsearch-material-components",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "esbuild entry.js --bundle --format=esm --minify --legal-comments=inline --outfile=../src/main/resources/site/vendor/material-components.js"
+  },
+  "dependencies": {
+    "@material/web": "2.5.0",
+    "esbuild": "0.27.5"
+  }
+}

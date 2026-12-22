@@ -139,7 +139,8 @@ results to your browser. Choose providers and a category, sort results, open or 
 magnets, and follow source and `.torrent` links when the provider supplies them.
 Preferences and bookmarks are stored in this browser. Safe mode starts enabled.
 Use **Appearance** to choose a Material 3 accent color and a light, dark, or
-system theme. The web app generates its palette from the selected color.
+system theme. The [Material Web](https://material-web.dev/) controls and the page
+share a palette generated from the selected color.
 
 ### Try it locally
 
@@ -150,7 +151,10 @@ With JDK 17 or later, run this from the repository root.
 ```
 
 Open [localhost:8080](http://127.0.0.1:8080). The web build uses its own Gradle settings
-and needs no Android SDK. Set `PORT` to change the local port.
+and needs no Android SDK. Set `PORT` to change the local port. Material Web is
+bundled locally so the installed app can open offline. To rebuild its bundle
+after changing the component imports, run `npm ci --prefix web/material-components`
+and `npm --prefix web/material-components run build`.
 
 ### Run with Docker Compose
 

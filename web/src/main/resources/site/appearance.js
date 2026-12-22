@@ -4,20 +4,20 @@ const key = "torrentsearch.appearance";
 const defaultSeed = "#17786e";
 const darkPreference = matchMedia("(prefers-color-scheme: dark)");
 const contrastPreference = matchMedia("(prefers-contrast: more)");
-const modeInputs = [...document.querySelectorAll('input[name="theme-mode"]')];
-const seedInputs = [...document.querySelectorAll('input[name="theme-seed"]')];
+const modeInputs = [...document.querySelectorAll('md-radio[name="theme-mode"]')];
+const seedInputs = [...document.querySelectorAll('md-radio[name="theme-seed"]')];
 const customColor = document.getElementById("custom-color");
 
 const roles = [
   "primary", "onPrimary", "primaryContainer", "onPrimaryContainer",
-  "secondaryContainer", "onSecondaryContainer",
+  "secondary", "onSecondary", "secondaryContainer", "onSecondaryContainer",
   "tertiaryContainer", "onTertiaryContainer",
-  "surface", "onSurface", "onSurfaceVariant",
+  "surface", "onSurface", "onSurfaceVariant", "surfaceTint",
   "surfaceContainerLowest", "surfaceContainerLow", "surfaceContainer",
   "surfaceContainerHigh", "surfaceContainerHighest",
   "outline", "outlineVariant",
-  "error", "errorContainer", "onErrorContainer",
-  "inverseSurface", "inverseOnSurface", "scrim",
+  "error", "onError", "errorContainer", "onErrorContainer",
+  "inverseSurface", "inverseOnSurface", "inversePrimary", "scrim",
 ];
 
 function readSettings() {
@@ -41,10 +41,10 @@ function applyTheme() {
 
   for (const role of roles) {
     const name = role.replace(/[A-Z]/g, letter => `-${letter.toLowerCase()}`);
-    root.style.setProperty(`--md-${name}`, hexFromArgb(MaterialDynamicColors[role].getArgb(scheme)));
+    root.style.setProperty(`--md-sys-color-${name}`, hexFromArgb(MaterialDynamicColors[role].getArgb(scheme)));
   }
 
-  document.querySelector('meta[name="theme-color"]').content = root.style.getPropertyValue("--md-surface");
+  document.querySelector('meta[name="theme-color"]').content = root.style.getPropertyValue("--md-sys-color-surface");
   for (const input of modeInputs) input.checked = input.value === mode;
   for (const input of seedInputs) input.checked = input.value === seed;
   customColor.value = seed;
@@ -80,6 +80,6 @@ customColor.addEventListener("input", () => {
 darkPreference.addEventListener("change", applyTheme);
 contrastPreference.addEventListener("change", applyTheme);
 document.getElementById("open-appearance").addEventListener("click", () => {
-  document.getElementById("appearance-dialog").showModal();
+  document.getElementById("appearance-dialog").show();
 });
 applyTheme();

@@ -1,9 +1,15 @@
+import "/vendor/material-components.js";
+import "/appearance.js";
+import "/pwa.js";
+
 const element = id => document.getElementById(id);
 const query = element("query");
 const category = element("category");
 const safeMode = element("safe-mode");
 const sourceFilter = element("result-provider");
 const sort = element("sort");
+const navigation = element("navigation-tabs");
+const adultCategory = makeSelectOption("Adult", "Porn");
 const resultList = element("results");
 const pageSize = 60;
 const settingsKey = "torrentsearch.preferences";
@@ -43,13 +49,14 @@ let visibleLimit = pageSize;
 let providerListUnavailable = false;
 let noticeTimer;
 
-safeMode.checked = preferences.safe !== false;
-if ([...category.options].some(option => option.value === preferences.category)) category.value = preferences.category;
-if ([...sort.options].some(option => option.value === preferences.sort)) sort.value = preferences.sort;
+safeMode.selected = preferences.safe !== false;
+updateCategories();
+if ([...category.children].some(option => option.value === preferences.category)) category.value = preferences.category;
+if ([...sort.children].some(option => option.value === preferences.sort)) sort.value = preferences.sort;
 
 function keepPreferences() {
   save(settingsKey, {
-    safe: safeMode.checked,
+    safe: safeMode.selected,
     providers: [...selected],
     category: category.value,
     sort: sort.value,
@@ -66,12 +73,12 @@ function recommended() {
 
 function enabledProviders() {
   return providers.filter(provider => selected.has(provider.id)
-    && (!safeMode.checked || !provider.restricted)
+    && (!safeMode.selected || !provider.restricted)
     && (category.value === "All" || provider.categories.includes(category.value)));
 }
 
 function updateProviderCount() {
-  const count = providers.filter(provider => !safeMode.checked || !provider.restricted).length;
+  const count = providers.filter(provider => !safeMode.selected || !provider.restricted).length;
   const enabled = enabledProviders().length;
   element("provider-count").textContent = `${enabled} selected · ${count} available`;
   element("submit-search").disabled = enabled === 0 || providerListUnavailable || !navigator.onLine;
@@ -86,7 +93,7 @@ function showProviderAccess(provider) {
     : "This provider may ask you to verify before you can use its site.";
   element("access-origin").textContent = new URL(url).host;
   element("open-provider-site").href = url;
-  accessDialog.showModal();
+  accessDialog.show();
 }
 
 function updateProviderAccess(provider) {
@@ -99,22 +106,29 @@ function updateProviderAccess(provider) {
   button.setAttribute("aria-label", `${provider.name} access${blocked ? " restricted" : ""}`);
 }
 
+function updateCategories() {
+  if (safeMode.selected) {
+    if (category.value === "Porn") category.value = "All";
+    adultCategory.remove();
+  } else if (!adultCategory.isConnected) {
+    category.append(adultCategory);
+  }
+}
+
 function renderProviders() {
   const list = element("providers");
   list.replaceChildren();
   providerAccessButtons.clear();
-  element("adult-category").hidden = safeMode.checked;
-  if (safeMode.checked && category.value === "Porn") category.value = "All";
 
   for (const provider of providers) {
-    if (safeMode.checked && provider.restricted) continue;
+    if (safeMode.selected && provider.restricted) continue;
 
     const row = document.createElement("div");
     row.className = "provider-row";
     const label = document.createElement("label");
-    const input = document.createElement("input");
-    input.type = "checkbox";
+    const input = document.createElement("md-checkbox");
     input.checked = selected.has(provider.id);
+    input.setAttribute("aria-label", provider.name);
     input.addEventListener("change", () => {
       if (input.checked) selected.add(provider.id);
       else selected.delete(provider.id);
@@ -126,7 +140,7 @@ function renderProviders() {
     label.append(input, name);
     row.append(label);
     if (externalUrl(provider.accessUrl)) {
-      const access = makeButton("Access", "provider-access", () => showProviderAccess(provider), "provider-access");
+      const access = makeButton("Access", "provider-access", () => showProviderAccess(provider));
       providerAccessButtons.set(provider.id, access);
       updateProviderAccess(provider);
       row.append(access);
@@ -182,10 +196,7 @@ function showView() {
   element("search-view").hidden = saved;
   element("search-sidebar").hidden = saved;
   element("bookmark-view").hidden = !saved;
-  for (const link of document.querySelectorAll("[data-view]")) {
-    if ((link.dataset.view === "bookmarks") === saved) link.setAttribute("aria-current", "page");
-    else link.removeAttribute("aria-current");
-  }
+  navigation.activeTabIndex = saved ? 1 : 0;
   if (saved) renderBookmarks();
 }
 
@@ -195,6 +206,9 @@ function renderProgress() {
   const batches = [...progress];
   const finished = batches.filter(([, batch]) => batch).length;
   const failed = batches.filter(([, batch]) => batch?.error).length;
+  const searchMeter = element("search-meter");
+  searchMeter.hidden = !activeSearch || batches.length === 0;
+  searchMeter.value = batches.length ? finished / batches.length : 0;
   element("search-progress").hidden = batches.length === 0;
   element("progress-heading").textContent =
     `Providers · ${finished} of ${batches.length} finished${failed ? ` · ${failed} unavailable` : ""}`;
@@ -208,30 +222,37 @@ function renderProgress() {
     item.append(name, status);
     const provider = providers.find(provider => provider.id === id);
     if (batch?.accessRequired && provider?.accessUrl) {
-      const access = makeButton("Open provider", "provider-access", () => showProviderAccess(provider), "provider-access");
+      const access = makeButton("Open provider", "provider-access", () => showProviderAccess(provider));
       item.append(access);
     }
     list.append(item);
   }
 }
 
-function makeButton(label, action, onClick, className = "") {
-  const button = document.createElement("button");
+function makeSelectOption(label, value) {
+  const option = document.createElement("md-select-option");
+  option.value = value;
+  const headline = document.createElement("div");
+  headline.slot = "headline";
+  headline.textContent = label;
+  option.append(headline);
+  return option;
+}
+
+function makeButton(label, action, onClick, variant = "outlined") {
+  const button = document.createElement(`md-${variant}-button`);
   button.type = "button";
-  button.className = `button ${className}`;
   button.dataset.action = action;
   button.textContent = label;
   button.addEventListener("click", onClick);
   return button;
 }
 
-function resultLink(label, destination, action, className = "") {
-  const link = document.createElement("a");
-  link.className = `button ${className}`;
+function resultLink(label, destination, action, variant = "outlined") {
+  const link = document.createElement(`md-${variant}-button`);
   link.dataset.action = action;
   link.textContent = label;
   link.href = destination;
-  link.rel = "noopener noreferrer";
   if (destination.startsWith("http")) link.target = "_blank";
   return link;
 }
@@ -324,11 +345,11 @@ function torrentRow(result) {
   const actions = row.querySelector(".torrent-actions");
   if (result.magnet?.startsWith("magnet:?")) {
     actions.append(
-      resultLink("Open magnet", result.magnet, "open", "magnet"),
+      resultLink("Open magnet", result.magnet, "open", "filled-tonal"),
       makeButton("Copy", "copy", () => copyMagnet(result.magnet, row)),
     );
   } else if (result.magnetToken) {
-    actions.append(makeButton("Resolve magnet", "resolve", event => lookupMagnet(result, event.currentTarget, row), "magnet"));
+    actions.append(makeButton("Resolve magnet", "resolve", event => lookupMagnet(result, event.currentTarget, row), "filled-tonal"));
   }
   const file = externalUrl(result.downloadUrl);
   const details = externalUrl(result.detailsUrl);
@@ -347,8 +368,8 @@ function torrentRow(result) {
     if (!save(bookmarksKey, [...bookmarks.values()])) alertUser("Browser storage is unavailable. Changes last until you close this page.");
     renderBookmarks();
     renderResults();
-  }, `bookmark-action ${booked ? "saved" : ""}`);
-  bookmark.setAttribute("aria-pressed", String(booked));
+  }, booked ? "filled-tonal" : "outlined");
+  bookmark.classList.toggle("saved", booked);
   bookmark.setAttribute("aria-label", `${booked ? "Remove bookmark for" : "Bookmark"} ${result.name}`);
   actions.append(bookmark);
   return row;
@@ -371,7 +392,7 @@ function renderBookmarks() {
   const count = element("bookmark-count");
   count.textContent = bookmarks.size;
   count.hidden = !bookmarks.size;
-  const visible = [...bookmarks.values()].reverse().filter(result => !safeMode.checked || !result.restricted);
+  const visible = [...bookmarks.values()].reverse().filter(result => !safeMode.selected || !result.restricted);
   element("bookmarks-empty").hidden = visible.length > 0 || bookmarks.size > 0;
   element("bookmark-caption").textContent = bookmarks.size > 0 && visible.length === 0
     ? "Safe mode hides your saved results."
@@ -381,7 +402,7 @@ function renderBookmarks() {
 
 function renderResults() {
   const visible = [...results.values()].filter(result =>
-    (!safeMode.checked || !result.restricted)
+    (!safeMode.selected || !result.restricted)
     && (!sourceFilter.value || result.providerId === sourceFilter.value));
   const scores = {
     seeders: result => result.seeders ?? -1,
@@ -415,8 +436,8 @@ function reportBatch(batch) {
       bookmarks.set(result.id, { ...bookmarks.get(result.id), ...result });
     }
   }
-  if (newResults.length && ![...sourceFilter.options].some(option => option.value === batch.provider)) {
-    sourceFilter.add(new Option(providerName(batch.provider), batch.provider));
+  if (newResults.length && ![...sourceFilter.children].some(option => option.value === batch.provider)) {
+    sourceFilter.append(makeSelectOption(providerName(batch.provider), batch.provider));
   }
 }
 
@@ -425,6 +446,11 @@ async function runSearch(event) {
   const term = query.value.trim();
   const enabled = enabledProviders();
   if (!term) {
+    query.focus();
+    return;
+  }
+  if (term.length > 200) {
+    alertUser("Enter a search of 200 characters or fewer.");
     query.focus();
     return;
   }
@@ -440,7 +466,8 @@ async function runSearch(event) {
   results.clear();
   progress.clear();
   for (const provider of enabled) progress.set(provider.id, null);
-  sourceFilter.replaceChildren(new Option("All sources", ""));
+  sourceFilter.value = "";
+  for (const option of [...sourceFilter.children].slice(1)) option.remove();
   element("search-status").textContent = "";
   element("empty-heading").textContent = "Searching providers";
   element("empty-caption").textContent = `Looking for “${term}”. Results will appear as providers finish.`;
@@ -451,7 +478,7 @@ async function runSearch(event) {
   const params = new URLSearchParams({
     q: term,
     category: category.value,
-    safe: safeMode.checked,
+    safe: safeMode.selected,
     providers: enabled.map(provider => provider.id).join(","),
   });
 
@@ -497,6 +524,7 @@ async function runSearch(event) {
 }
 
 safeMode.addEventListener("change", () => {
+  updateCategories();
   renderProviders();
   renderResults();
   renderBookmarks();
@@ -530,7 +558,13 @@ element("clear-providers").addEventListener("click", () => {
   keepPreferences();
 });
 element("retry-providers").addEventListener("click", loadProviders);
-element("search-form").addEventListener("submit", runSearch);
+const searchForm = element("search-form");
+searchForm.addEventListener("submit", runSearch);
+query.addEventListener("keydown", event => {
+  if (event.key !== "Enter" || event.isComposing || event.defaultPrevented) return;
+  event.preventDefault();
+  if (!element("submit-search").disabled) searchForm.requestSubmit();
+});
 element("open-provider-site").addEventListener("click", event => {
   if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
   const url = externalUrl(event.currentTarget.href);
@@ -549,6 +583,9 @@ window.addEventListener("online", () => {
 const narrow = matchMedia("(max-width: 710px)");
 element("provider-panel").open = !narrow.matches;
 narrow.addEventListener("change", event => { element("provider-panel").open = !event.matches; });
+navigation.addEventListener("change", () => {
+  location.hash = navigation.activeTabIndex === 1 ? "bookmarks" : "search";
+});
 window.addEventListener("hashchange", showView);
 showView();
 renderBookmarks();

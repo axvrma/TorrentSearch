@@ -10,8 +10,6 @@
   <link rel="apple-touch-icon" href="/icons/icon-192.png">
   <title>TorrentSearch</title>
   <link rel="stylesheet" href="/style.css">
-  <script type="module" src="/appearance.js"></script>
-  <script type="module" src="/pwa.js"></script>
   <script type="module" src="/app.js"></script>
 </head>
 <body>
@@ -22,21 +20,23 @@
         Torrent<span>Search</span>
       </a>
       <nav aria-label="Main navigation">
-        <a href="#search" data-view="search" aria-current="page">Search</a>
-        <a href="#bookmarks" data-view="bookmarks">Bookmarks<span id="bookmark-count" class="count" hidden></span></a>
+        <md-tabs id="navigation-tabs" aria-label="TorrentSearch views">
+          <md-primary-tab id="search-tab" aria-controls="search-view">Search</md-primary-tab>
+          <md-primary-tab id="bookmarks-tab" aria-controls="bookmark-view">Bookmarks<span id="bookmark-count" class="count" hidden></span></md-primary-tab>
+        </md-tabs>
       </nav>
       <div class="top-actions">
-        <button class="button tonal" id="install-app" type="button">Install app</button>
-        <button class="button appearance-trigger" id="open-appearance" type="button" aria-label="Appearance" title="Appearance">
-          <span class="theme-icon" aria-hidden="true">◑</span><span class="appearance-label">Appearance</span>
-        </button>
+        <md-filled-tonal-button id="install-app" type="button">Install app</md-filled-tonal-button>
+        <md-outlined-button id="open-appearance" type="button" aria-label="Appearance" title="Appearance">
+          <span slot="icon" class="theme-icon" aria-hidden="true">◑</span><span class="appearance-label">Appearance</span>
+        </md-outlined-button>
       </div>
     </div>
   </header>
 
   <div class="status-banner" id="offline-status" role="status" hidden>Offline. Your bookmarks are still available.</div>
   <aside class="status-banner" id="update-status" aria-label="App update" hidden>
-    An app update is available. <button type="button" id="reload-app" class="text-button">Reload</button>
+    An app update is available. <md-text-button type="button" id="reload-app">Reload</md-text-button>
   </aside>
 
   <main class="layout">
@@ -48,25 +48,21 @@
         </div>
 
         <form class="search-form" id="search-form" role="search">
-          <label class="sr-only" for="query">Search query</label>
-          <div class="query-wrap">
-            <span class="search-icon" aria-hidden="true"></span>
-            <input id="query" name="q" type="search" placeholder="Search torrents" maxlength="200" required>
-          </div>
-          <label class="sr-only" for="category">Category</label>
-          <select id="category" name="category">
-            <option value="All">All categories</option>
-            <option>Anime</option>
-            <option>Apps</option>
-            <option>Books</option>
-            <option>Games</option>
-            <option>Movies</option>
-            <option>Music</option>
-            <option>Series</option>
-            <option>Other</option>
-            <option id="adult-category" value="Porn" hidden>Adult</option>
-          </select>
-          <button class="primary" id="submit-search" disabled>Search</button>
+          <md-outlined-text-field id="query" name="q" type="search" aria-label="Search query" label="Search torrents" required>
+            <span slot="leading-icon" class="search-icon" aria-hidden="true"></span>
+          </md-outlined-text-field>
+          <md-outlined-select id="category" name="category" aria-label="Category">
+            <md-select-option value="All" selected><div slot="headline">All categories</div></md-select-option>
+            <md-select-option value="Anime"><div slot="headline">Anime</div></md-select-option>
+            <md-select-option value="Apps"><div slot="headline">Apps</div></md-select-option>
+            <md-select-option value="Books"><div slot="headline">Books</div></md-select-option>
+            <md-select-option value="Games"><div slot="headline">Games</div></md-select-option>
+            <md-select-option value="Movies"><div slot="headline">Movies</div></md-select-option>
+            <md-select-option value="Music"><div slot="headline">Music</div></md-select-option>
+            <md-select-option value="Series"><div slot="headline">Series</div></md-select-option>
+            <md-select-option value="Other"><div slot="headline">Other</div></md-select-option>
+          </md-outlined-select>
+          <md-filled-button type="submit" id="submit-search" disabled>Search</md-filled-button>
         </form>
       </div>
 
@@ -77,17 +73,18 @@
             <p id="search-status" role="status"></p>
           </div>
           <div class="result-controls" id="result-controls" hidden>
-            <label class="sr-only" for="result-provider">Filter by source</label>
-            <select id="result-provider"><option value="">All sources</option></select>
-            <label class="sr-only" for="sort">Sort results</label>
-            <select id="sort">
-              <option value="seeders">Most seeders</option>
-              <option value="newest">Newest</option>
-              <option value="size">Largest size</option>
-              <option value="name">Name A–Z</option>
-            </select>
+            <md-outlined-select id="result-provider" aria-label="Filter by source">
+              <md-select-option value="" selected><div slot="headline">All sources</div></md-select-option>
+            </md-outlined-select>
+            <md-outlined-select id="sort" aria-label="Sort results">
+              <md-select-option value="seeders" selected><div slot="headline">Most seeders</div></md-select-option>
+              <md-select-option value="newest"><div slot="headline">Newest</div></md-select-option>
+              <md-select-option value="size"><div slot="headline">Largest size</div></md-select-option>
+              <md-select-option value="name"><div slot="headline">Name A–Z</div></md-select-option>
+            </md-outlined-select>
           </div>
         </div>
+        <md-linear-progress id="search-meter" aria-label="Provider search progress" hidden></md-linear-progress>
         <details class="search-progress" id="search-progress" hidden>
           <summary id="progress-heading">Provider activity</summary>
           <ul id="provider-progress"></ul>
@@ -98,7 +95,7 @@
           <p id="empty-caption">Results from your selected providers will appear here.</p>
         </div>
         <ul class="torrent-list" id="results" aria-label="Search results" hidden></ul>
-        <button id="show-more" class="button show-more" type="button" hidden>Show more results</button>
+        <md-outlined-button id="show-more" class="show-more" type="button" hidden>Show more results</md-outlined-button>
       </section>
     </section>
 
@@ -110,14 +107,14 @@
         <div class="provider-settings">
           <label class="safe-setting">
             <span><strong>Safe mode</strong><small>Hide adult and flagged providers</small></span>
-            <input id="safe-mode" type="checkbox" role="switch" checked>
+            <md-switch id="safe-mode" aria-label="Safe mode" selected></md-switch>
           </label>
           <div class="provider-tools">
-            <button id="recommended" class="text-button" type="button" disabled>Use defaults</button>
-            <button id="clear-providers" class="text-button" type="button" disabled>Clear</button>
+            <md-text-button id="recommended" type="button" disabled>Use defaults</md-text-button>
+            <md-text-button id="clear-providers" type="button" disabled>Clear</md-text-button>
           </div>
           <div id="providers"></div>
-          <button id="retry-providers" class="button" type="button" hidden>Retry</button>
+          <md-outlined-button id="retry-providers" type="button" hidden>Retry</md-outlined-button>
         </div>
       </details>
     </aside>
@@ -131,53 +128,59 @@
         <span class="empty-icon bookmark-shape" aria-hidden="true">☆</span>
         <h2>No bookmarks yet</h2>
         <p>Save a torrent from your search results to find it here later.</p>
-        <a href="#search" class="button">Go to search</a>
+        <md-outlined-button href="#search">Go to search</md-outlined-button>
       </div>
       <ul class="torrent-list" id="bookmarks" aria-label="Saved torrents" hidden></ul>
     </section>
   </main>
 
-  <dialog id="appearance-dialog" aria-labelledby="appearance-heading">
-    <h2 id="appearance-heading">Appearance</h2>
-    <fieldset class="theme-settings">
-      <legend>Theme</legend>
-      <div class="segmented">
-        <label><input name="theme-mode" type="radio" value="system" checked><span>System</span></label>
-        <label><input name="theme-mode" type="radio" value="light"><span>Light</span></label>
-        <label><input name="theme-mode" type="radio" value="dark"><span>Dark</span></label>
-      </div>
-    </fieldset>
-    <fieldset class="theme-settings">
-      <legend>Accent color</legend>
-      <div class="swatches">
-        <label><input name="theme-seed" type="radio" value="#17786e" aria-label="Teal"><span class="teal"></span></label>
-        <label><input name="theme-seed" type="radio" value="#386bc0" aria-label="Blue"><span class="blue"></span></label>
-        <label><input name="theme-seed" type="radio" value="#7859ad" aria-label="Purple"><span class="purple"></span></label>
-        <label><input name="theme-seed" type="radio" value="#ad566b" aria-label="Rose"><span class="rose"></span></label>
-        <label><input name="theme-seed" type="radio" value="#9a621a" aria-label="Amber"><span class="amber"></span></label>
-      </div>
-      <label class="custom-color" for="custom-color">Custom color <input id="custom-color" type="color" value="#17786e"></label>
-    </fieldset>
-    <form class="dialog-actions" method="dialog"><button class="primary">Done</button></form>
-  </dialog>
-
-  <dialog id="provider-access-dialog" aria-labelledby="access-heading">
-    <h2 id="access-heading">Provider access</h2>
-    <p id="access-description"></p>
-    <p id="access-origin" class="dialog-origin"></p>
-    <p>You can complete the provider’s verification in the provider window. Searches from TorrentSearch use a separate server session.</p>
-    <form class="dialog-actions" method="dialog">
-      <button class="text-button" autofocus>Close</button>
-      <a class="button primary" id="open-provider-site" target="_blank" rel="noopener noreferrer">Open provider</a>
+  <md-dialog id="appearance-dialog">
+    <h2 slot="headline">Appearance</h2>
+    <form slot="content" id="appearance-form" method="dialog">
+      <fieldset class="theme-settings">
+        <legend>Theme</legend>
+        <div class="theme-modes">
+          <label><md-radio name="theme-mode" value="system" aria-label="System" checked></md-radio>System</label>
+          <label><md-radio name="theme-mode" value="light" aria-label="Light"></md-radio>Light</label>
+          <label><md-radio name="theme-mode" value="dark" aria-label="Dark"></md-radio>Dark</label>
+        </div>
+      </fieldset>
+      <fieldset class="theme-settings">
+        <legend>Accent color</legend>
+        <div class="swatches">
+          <md-radio class="teal" name="theme-seed" value="#17786e" aria-label="Teal"></md-radio>
+          <md-radio class="blue" name="theme-seed" value="#386bc0" aria-label="Blue"></md-radio>
+          <md-radio class="purple" name="theme-seed" value="#7859ad" aria-label="Purple"></md-radio>
+          <md-radio class="rose" name="theme-seed" value="#ad566b" aria-label="Rose"></md-radio>
+          <md-radio class="amber" name="theme-seed" value="#9a621a" aria-label="Amber"></md-radio>
+        </div>
+        <label class="custom-color" for="custom-color">Custom color <input id="custom-color" type="color" value="#17786e"></label>
+      </fieldset>
     </form>
-  </dialog>
+    <div slot="actions"><md-text-button type="submit" form="appearance-form">Done</md-text-button></div>
+  </md-dialog>
 
-  <dialog id="install-dialog" aria-labelledby="install-heading">
-    <h2 id="install-heading">Install TorrentSearch</h2>
-    <p id="install-instructions">Use your browser’s <strong>Install app</strong> or <strong>Add to Home Screen</strong> option. In Safari on iPhone or iPad, open the Share menu first.</p>
-    <p id="install-secure" hidden>Open TorrentSearch over HTTPS to install it from a homelab address.</p>
-    <form class="dialog-actions" method="dialog"><button class="primary">Done</button></form>
-  </dialog>
+  <md-dialog id="provider-access-dialog">
+    <h2 slot="headline" id="access-heading">Provider access</h2>
+    <form slot="content" id="provider-access-form" method="dialog">
+      <p id="access-description"></p>
+      <p id="access-origin" class="dialog-origin"></p>
+      <p>You can complete the provider’s verification in the provider window. Searches from TorrentSearch use a separate server session.</p>
+    </form>
+    <div slot="actions">
+      <md-text-button type="submit" form="provider-access-form" autofocus>Close</md-text-button>
+      <md-filled-button id="open-provider-site" target="_blank">Open provider</md-filled-button>
+    </div>
+  </md-dialog>
+
+  <md-dialog id="install-dialog">
+    <h2 slot="headline">Install TorrentSearch</h2>
+    <form slot="content" id="install-form" method="dialog">
+      <p id="install-instructions">Use your browser’s <strong>Install app</strong> or <strong>Add to Home Screen</strong> option. In Safari on iPhone or iPad, open the Share menu first.</p>
+      <p id="install-secure" hidden>Open TorrentSearch over HTTPS to install it from a homelab address.</p>
+    </form>
+    <div slot="actions"><md-text-button type="submit" form="install-form">Done</md-text-button></div>
+  </md-dialog>
 
   <div class="toast" id="notice" role="status" hidden></div>
 

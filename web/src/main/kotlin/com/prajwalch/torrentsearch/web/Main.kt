@@ -44,7 +44,9 @@ private val BrowserHeaders = createApplicationPlugin("BrowserHeaders") {
         call.response.header("Referrer-Policy", "no-referrer")
         call.response.header(
             "Content-Security-Policy",
-            "default-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'",
+            // Material Web positions menus and animates controls with style attributes.
+            "default-src 'self'; style-src-attr 'unsafe-inline'; object-src 'none'; " +
+                "base-uri 'none'; frame-ancestors 'none'",
         )
         if (call.request.path().startsWith("/api/")) {
             call.response.header(HttpHeaders.CacheControl, "no-store")

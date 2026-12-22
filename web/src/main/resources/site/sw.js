@@ -7,6 +7,7 @@ const shellFiles = [
   "/appearance.js",
   "/pwa.js",
   "/vendor/material-color.js",
+  "/vendor/material-components.js",
   "/manifest.webmanifest",
   "/icons/icon-192.png",
   "/icons/icon-512.png",
