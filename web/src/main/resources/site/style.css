@@ -213,7 +213,7 @@ md-outlined-select {
   --md-outlined-field-bottom-space: 10px;
   min-width: 0;
 }
-#category { width: 150px; }
+#category { width: clamp(170px, 22vw, 200px); }
 
 .sidebar {
   background: var(--md-sys-color-surface-container-low);
@@ -422,7 +422,7 @@ md-dialog .dialog-origin {
   .brand-icon { margin-right: 7px; width: 31px; height: 31px; }
   .brand { font-size: 1rem; }
   .top-actions { --md-filled-tonal-button-container-height: 36px; --md-outlined-button-container-height: 36px; }
-  .search-form { grid-template-columns: 1fr 1fr; border-radius: var(--shape-large); }
+  .search-form { grid-template-columns: minmax(0, 1fr) auto; border-radius: var(--shape-large); }
   #query { grid-column: 1 / -1; }
   #category { width: 100%; }
   .torrent { padding: 12px; }
