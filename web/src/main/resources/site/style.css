@@ -163,10 +163,10 @@ h1, h2, h3, p { margin: 0; }
   gap: 8px;
 }
 .category-chips {
+  flex-wrap: wrap;
+  justify-content: center;
   margin-top: 12px;
   padding: 3px 2px;
-  overflow-x: auto;
-  scrollbar-width: thin;
 }
 .category-chips > *, .toolbar > *, .browse-filters > * { flex: 0 0 auto; }
 md-filter-chip .icon { width: 18px; height: 18px; }
