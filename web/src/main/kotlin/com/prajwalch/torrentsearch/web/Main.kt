@@ -3,6 +3,7 @@ package com.prajwalch.torrentsearch.web
 import com.prajwalch.torrentsearch.domain.model.Category
 import com.prajwalch.torrentsearch.providers.builtinSearchProviders
 
+import io.ktor.http.CacheControl
 import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
@@ -116,7 +117,18 @@ internal fun Application.torrentSearchWeb(search: WebSearch) {
             }
         }
 
-        staticResources("/", "site", index = "index.html")
+        staticResources("/", "site", index = "index.html") {
+            contentType { resource ->
+                if (resource.path.endsWith("/manifest.webmanifest")) {
+                    ContentType.parse("application/manifest+json")
+                } else null
+            }
+            cacheControl { resource ->
+                if (resource.path.endsWith("/sw.js")) {
+                    listOf(CacheControl.NoCache(null))
+                } else emptyList()
+            }
+        }
     }
 }
 

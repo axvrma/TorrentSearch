@@ -98,15 +98,18 @@ internal class PublicProviderHttpClient : ProviderHttpClient, Closeable {
 
     private fun HttpResponse.checkProviderResponse(): HttpResponse = apply {
         if (headers["cf-mitigated"] == "challenge") {
-            throw ProviderUnavailable("Provider requested a browser challenge.")
+            throw ProviderUnavailable("Provider requested a browser challenge.", accessRequired = true)
         }
         if (status.value >= 400) {
-            throw ProviderUnavailable("Provider returned HTTP ${status.value}.")
+            throw ProviderUnavailable("Provider returned HTTP ${status.value}.", accessRequired = status.value == 403)
         }
     }
 }
 
-internal class ProviderUnavailable(message: String) : IOException(message)
+internal class ProviderUnavailable(
+    message: String,
+    val accessRequired: Boolean = false,
+) : IOException(message)
 
 internal fun InetAddress.isPublicAddress(): Boolean {
     if (isAnyLocalAddress || isLoopbackAddress || isLinkLocalAddress || isSiteLocalAddress ||

@@ -30,6 +30,7 @@ internal class WebSearch(private val providers: List<SearchProvider>) {
         ProviderInfo(
             id = provider.id,
             name = provider.name,
+            accessUrl = (provider.cloudflareSolverUrl ?: provider.url).safeUrl(),
             categories = provider.supportedCategories.map(Category::name).sorted(),
             restricted = provider.isRestricted,
             browserChallenge = provider.isCloudflareProtected,
@@ -70,7 +71,7 @@ internal class WebSearch(private val providers: List<SearchProvider>) {
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: ProviderUnavailable) {
-                    SearchBatch(provider.id, error = e.message)
+                    SearchBatch(provider.id, error = e.message, accessRequired = e.accessRequired)
                 } catch (_: Exception) {
                     SearchBatch(provider.id, error = "Provider could not complete the search.")
                 }
@@ -154,6 +155,7 @@ private fun String.safeMagnet(): String? =
 internal data class ProviderInfo(
     val id: String,
     val name: String,
+    val accessUrl: String?,
     val categories: List<String>,
     val restricted: Boolean,
     val browserChallenge: Boolean,
@@ -165,6 +167,7 @@ internal data class SearchBatch(
     val provider: String,
     val results: List<WebTorrent> = emptyList(),
     val error: String? = null,
+    val accessRequired: Boolean = false,
 )
 
 @Serializable

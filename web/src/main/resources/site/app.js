@@ -33,10 +33,14 @@ const savedResults = stored(bookmarksKey, []);
 const bookmarks = new Map(Array.isArray(savedResults) ? savedResults.map(result => [result.id, result]) : []);
 const results = new Map();
 const progress = new Map();
+const accessRequired = new Set();
+const providerAccessButtons = new Map();
+const accessDialog = element("provider-access-dialog");
 let providers = [];
 let selected = new Set();
 let activeSearch;
 let visibleLimit = pageSize;
+let providerListUnavailable = false;
 let noticeTimer;
 
 safeMode.checked = preferences.safe !== false;
@@ -70,20 +74,44 @@ function updateProviderCount() {
   const count = providers.filter(provider => !safeMode.checked || !provider.restricted).length;
   const enabled = enabledProviders().length;
   element("provider-count").textContent = `${enabled} selected · ${count} available`;
-  element("submit-search").disabled = enabled === 0;
+  element("submit-search").disabled = enabled === 0 || providerListUnavailable || !navigator.onLine;
+}
+
+function showProviderAccess(provider) {
+  const url = externalUrl(provider.accessUrl);
+  if (!url) return;
+  element("access-heading").textContent = `${provider.name} access`;
+  element("access-description").textContent = accessRequired.has(provider.id)
+    ? "This provider restricted the server’s search request."
+    : "This provider may ask you to verify before you can use its site.";
+  element("access-origin").textContent = new URL(url).host;
+  element("open-provider-site").href = url;
+  accessDialog.showModal();
+}
+
+function updateProviderAccess(provider) {
+  const button = providerAccessButtons.get(provider.id);
+  if (!button) return;
+  const blocked = accessRequired.has(provider.id);
+  button.hidden = !provider.browserChallenge && !blocked;
+  button.textContent = blocked ? "Restricted" : "Access";
+  button.classList.toggle("access-restricted", blocked);
+  button.setAttribute("aria-label", `${provider.name} access${blocked ? " restricted" : ""}`);
 }
 
 function renderProviders() {
   const list = element("providers");
   list.replaceChildren();
+  providerAccessButtons.clear();
   element("adult-category").hidden = safeMode.checked;
   if (safeMode.checked && category.value === "Porn") category.value = "All";
 
   for (const provider of providers) {
     if (safeMode.checked && provider.restricted) continue;
 
-    const row = document.createElement("label");
+    const row = document.createElement("div");
     row.className = "provider-row";
+    const label = document.createElement("label");
     const input = document.createElement("input");
     input.type = "checkbox";
     input.checked = selected.has(provider.id);
@@ -95,11 +123,13 @@ function renderProviders() {
     });
     const name = document.createElement("span");
     name.textContent = provider.name;
-    row.append(input, name);
-    if (provider.browserChallenge) {
-      const label = document.createElement("small");
-      label.textContent = "May block server";
-      row.append(label);
+    label.append(input, name);
+    row.append(label);
+    if (externalUrl(provider.accessUrl)) {
+      const access = makeButton("Access", "provider-access", () => showProviderAccess(provider), "provider-access");
+      providerAccessButtons.set(provider.id, access);
+      updateProviderAccess(provider);
+      row.append(access);
     }
     list.append(row);
   }
@@ -107,20 +137,35 @@ function renderProviders() {
   updateProviderCount();
 }
 
+function updateConnectionStatus() {
+  const banner = element("offline-status");
+  const offline = !navigator.onLine;
+  banner.textContent = offline ? "Offline. Your bookmarks are still available."
+    : "TorrentSearch server is unavailable. Your bookmarks are still available.";
+  banner.hidden = !offline && !providerListUnavailable;
+  if (providers.length) updateProviderCount();
+}
+
 async function loadProviders() {
   element("retry-providers").hidden = true;
   try {
     const response = await fetch("/api/providers");
     if (!response.ok) throw new Error();
+    const firstLoad = providers.length === 0;
     providers = await response.json();
-    selected = Array.isArray(preferences.providers) ? new Set(preferences.providers) : recommended();
+    providerListUnavailable = false;
+    if (firstLoad) selected = Array.isArray(preferences.providers) ? new Set(preferences.providers) : recommended();
     for (const id of selected) if (!providers.some(provider => provider.id === id)) selected.delete(id);
     for (const id of ["recommended", "clear-providers"]) element(id).disabled = false;
     renderProviders();
     renderBookmarks();
   } catch {
-    element("provider-count").textContent = "Provider list unavailable";
+    providerListUnavailable = true;
+    element("provider-count").textContent = navigator.onLine ? "Provider list unavailable" : "Offline";
+    element("submit-search").disabled = true;
     element("retry-providers").hidden = false;
+  } finally {
+    updateConnectionStatus();
   }
 }
 
@@ -161,6 +206,11 @@ function renderProgress() {
     status.textContent = batch?.error ?? (batch ? `${batch.results?.length ?? 0} results` : "Searching…");
     if (batch?.error) status.className = "error";
     item.append(name, status);
+    const provider = providers.find(provider => provider.id === id);
+    if (batch?.accessRequired && provider?.accessUrl) {
+      const access = makeButton("Open provider", "provider-access", () => showProviderAccess(provider), "provider-access");
+      item.append(access);
+    }
     list.append(item);
   }
 }
@@ -354,6 +404,10 @@ function renderResults() {
 
 function reportBatch(batch) {
   progress.set(batch.provider, batch);
+  if (batch.accessRequired) accessRequired.add(batch.provider);
+  else if (!batch.error) accessRequired.delete(batch.provider);
+  const provider = providers.find(provider => provider.id === batch.provider);
+  if (provider) updateProviderAccess(provider);
   const newResults = batch.results ?? [];
   for (const result of newResults) {
     results.set(result.id, result);
@@ -403,6 +457,7 @@ async function runSearch(event) {
 
   let failure;
   try {
+    if (!navigator.onLine) throw new Error("Search requires a connection to your TorrentSearch server.");
     const response = await fetch(`/api/search?${params}`, { signal: controller.signal });
     if (!response.ok) throw new Error((await response.json()).error || "Search failed.");
     const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
@@ -476,10 +531,26 @@ element("clear-providers").addEventListener("click", () => {
 });
 element("retry-providers").addEventListener("click", loadProviders);
 element("search-form").addEventListener("submit", runSearch);
-const narrow = matchMedia("(max-width: 800px)");
+element("open-provider-site").addEventListener("click", event => {
+  if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+  const url = externalUrl(event.currentTarget.href);
+  if (!url) return;
+  const popup = window.open("about:blank", "_blank", "popup,width=560,height=720");
+  if (!popup) return; // Let the browser follow the link if it blocks the popup.
+  popup.opener = null;
+  popup.location.replace(url);
+  event.preventDefault();
+});
+window.addEventListener("offline", updateConnectionStatus);
+window.addEventListener("online", () => {
+  updateConnectionStatus();
+  if (!providers.length || providerListUnavailable) loadProviders();
+});
+const narrow = matchMedia("(max-width: 710px)");
 element("provider-panel").open = !narrow.matches;
 narrow.addEventListener("change", event => { element("provider-panel").open = !event.matches; });
 window.addEventListener("hashchange", showView);
 showView();
 renderBookmarks();
+updateConnectionStatus();
 loadProviders();

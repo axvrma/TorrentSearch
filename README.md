@@ -138,6 +138,8 @@ The web app searches the built-in TorrentSearch providers from a JVM server and 
 results to your browser. Choose providers and a category, sort results, open or copy
 magnets, and follow source and `.torrent` links when the provider supplies them.
 Preferences and bookmarks are stored in this browser. Safe mode starts enabled.
+Use **Appearance** to choose a Material 3 accent color and a light, dark, or
+system theme. The web app generates its palette from the selected color.
 
 ### Try it locally
 
@@ -161,9 +163,16 @@ and `BIND_ADDRESS` to a LAN or VPN IP to permit direct access on that interface.
 The service has no built-in login. Use a trusted network or an authenticated reverse
 proxy. The health endpoint is `/api/health`.
 
-Search availability depends on what the homelab can reach. Providers that require a
-browser challenge may fail, which is shown under provider activity. Custom Torznab
-indexers and Android-only interactions are currently available in the Android app.
+Serve the app over HTTPS for PWA installation on your homelab. Loopback addresses
+also work for local testing. Use **Install app** or your browser’s install menu.
+The app shell and saved bookmarks remain available offline. Live searches and
+deferred magnet links require a connection to the server.
+
+Search availability depends on what the homelab can reach. Use **Access** beside a
+provider or **Open provider** in provider activity to visit its site in a browser
+popup and complete verification there. Provider verification applies to that
+browser session. The homelab server makes its search requests independently.
+Custom Torznab indexers are currently available in the Android app.
 If a deferred magnet expires, search again to obtain a fresh result.
 
 ## Building from source

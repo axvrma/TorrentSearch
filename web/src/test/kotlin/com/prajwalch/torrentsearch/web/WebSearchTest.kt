@@ -8,10 +8,13 @@ import com.prajwalch.torrentsearch.provider.MagnetUriProvider
 import io.ktor.client.request.get
 import io.ktor.client.request.post
 import io.ktor.client.statement.bodyAsText
+import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.testing.testApplication
 
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -82,18 +85,53 @@ class WebSearchTest {
         }
     }
 
+    @Test
+    fun `reports restricted providers and their direct access URL`() = testApplication {
+        application { torrentSearchWeb(WebSearch(listOf(Index("restricted", accessRequired = true)))) }
+
+        val response = client.get("/api/search?q=ubuntu&providers=restricted")
+        val batch = Json.decodeFromString<SearchBatch>(response.bodyAsText().trim())
+        assertTrue(batch.accessRequired)
+        assertTrue(batch.results.isEmpty())
+
+        val providers = Json.decodeFromString<List<ProviderInfo>>(client.get("/api/providers").bodyAsText())
+        assertEquals("https://example.org/search", providers.single().accessUrl)
+    }
+
+    @Test
+    fun `serves an installable shell with a versioned service worker`() = testApplication {
+        application { torrentSearchWeb(WebSearch(emptyList())) }
+
+        val manifest = client.get("/manifest.webmanifest")
+        assertEquals(HttpStatusCode.OK, manifest.status)
+        assertTrue(manifest.headers[HttpHeaders.ContentType].orEmpty().startsWith("application/manifest+json"))
+        val data = Json.parseToJsonElement(manifest.bodyAsText()).jsonObject
+        assertEquals("standalone", data["display"]?.jsonPrimitive?.content)
+        assertEquals(HttpStatusCode.OK, client.get("/icons/maskable-512.png").status)
+
+        val worker = client.get("/sw.js")
+        assertEquals(HttpStatusCode.OK, worker.status)
+        assertTrue(worker.headers[HttpHeaders.CacheControl].orEmpty().contains("no-cache"))
+        val script = worker.bodyAsText()
+        assertTrue(Regex("torrentsearch-shell-").containsMatchIn(script))
+        assertFalse(script.contains("__SHELL_REVISION__"))
+    }
+
     private class Index(
         override val id: String,
         private val fails: Boolean = false,
+        private val accessRequired: Boolean = false,
         private val categories: Set<Category> = setOf(Category.Apps),
     ) : MagnetUriProvider {
         override val name = id
         override val url = "https://example.org"
+        override val cloudflareSolverUrl = "$url/search".takeIf { accessRequired }
         override val supportedCategories = categories
         override val enabledByDefault = true
 
         override suspend fun search(query: String, category: Category): List<Torrent> {
             if (fails) throw ProviderUnavailable("Offline")
+            if (accessRequired) throw ProviderUnavailable("Forbidden", accessRequired = true)
             return listOf(Torrent(
                 id = id,
                 name = query,
