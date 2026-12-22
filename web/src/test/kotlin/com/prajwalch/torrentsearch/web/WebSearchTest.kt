@@ -3,6 +3,7 @@ package com.prajwalch.torrentsearch.web
 import com.prajwalch.torrentsearch.domain.model.Category
 import com.prajwalch.torrentsearch.domain.model.MagnetUri
 import com.prajwalch.torrentsearch.domain.model.Torrent
+import com.prajwalch.torrentsearch.provider.LatestTorrentsProvider
 import com.prajwalch.torrentsearch.provider.MagnetUriProvider
 
 import io.ktor.client.request.get
@@ -83,6 +84,38 @@ class WebSearchTest {
             val failure = runCatching { http.getText("http://127.0.0.1/") }.exceptionOrNull()
             assertTrue("Expected public DNS guard, got $failure", failure is UnknownHostException)
         }
+    }
+
+    @Test
+    fun `browses latest torrents from providers that support that feed`() = testApplication {
+        val feed = object : LatestTorrentsProvider {
+            override val id = "feed"
+            override val name = "Feed"
+            override val url = "https://example.org"
+            override val enabledByDefault = true
+            override val supportedCategories = setOf(Category.Apps)
+
+            override suspend fun search(query: String, category: Category): List<Torrent> =
+                error("A browse request must not call the text search.")
+
+            override suspend fun getLastestTorrents(category: Category) = listOf(
+                Torrent(
+                    id = "example",
+                    name = "Latest ${category.name}",
+                    providerName = name,
+                    magnetUri = MagnetUri.Available(MAGNET),
+                ),
+            )
+        }
+        application { torrentSearchWeb(WebSearch(listOf(feed, Index("text")))) }
+
+        val response = client.get("/api/browse?mode=latest&category=Apps")
+        assertEquals(HttpStatusCode.OK, response.status)
+        val batch = Json.decodeFromString<SearchBatch>(response.bodyAsText().trim())
+        assertEquals("feed", batch.provider)
+        assertEquals("Latest Apps", batch.results.single().name)
+        assertEquals(HttpStatusCode.BadRequest, client.get("/api/browse?mode=top").status)
+        assertEquals(HttpStatusCode.BadRequest, client.get("/api/browse?mode=invalid").status)
     }
 
     @Test

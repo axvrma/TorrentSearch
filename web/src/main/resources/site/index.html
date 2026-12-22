@@ -13,24 +13,28 @@
   <script type="module" src="/app.js"></script>
 </head>
 <body>
-  <header class="top-bar">
-    <div class="top-inner">
-      <a class="brand" href="/" aria-label="TorrentSearch home">
-        <span class="brand-icon" aria-hidden="true"><i></i></span>
-        Torrent<span>Search</span>
-      </a>
-      <nav aria-label="Main navigation">
-        <md-tabs id="navigation-tabs" aria-label="TorrentSearch views">
-          <md-primary-tab id="search-tab" aria-controls="search-view">Search</md-primary-tab>
-          <md-primary-tab id="bookmarks-tab" aria-controls="bookmark-view">Bookmarks<span id="bookmark-count" class="count" hidden></span></md-primary-tab>
-        </md-tabs>
-      </nav>
-      <div class="top-actions">
-        <md-filled-tonal-button id="install-app" type="button">Install app</md-filled-tonal-button>
-        <md-outlined-button id="open-appearance" type="button" aria-label="Appearance" title="Appearance">
-          <span slot="icon" class="theme-icon" aria-hidden="true">◑</span><span class="appearance-label">Appearance</span>
-        </md-outlined-button>
-      </div>
+  <header class="app-bar">
+    <md-icon-button type="button" id="back-button" hidden aria-label="Back" title="Back"><svg class="icon" aria-hidden="true"><use href="/icons/android.svg#arrow-back"></use></svg></md-icon-button>
+    <div class="bar-title"><h1 id="screen-title"></h1><small id="screen-subtitle"></small></div>
+    <div class="bar-actions" id="home-actions">
+      <md-icon-button type="button" id="open-bookmarks" aria-label="Bookmarks" title="Bookmarks"><svg class="icon" aria-hidden="true"><use href="/icons/android.svg#bookmarks"></use></svg></md-icon-button>
+      <md-icon-button type="button" id="open-history" aria-label="Search history" title="Search history"><svg class="icon" aria-hidden="true"><use href="/icons/android.svg#history"></use></svg></md-icon-button>
+      <md-icon-button type="button" id="open-settings" aria-label="Settings" title="Settings"><svg class="icon" aria-hidden="true"><use href="/icons/android.svg#settings"></use></svg></md-icon-button>
+    </div>
+    <div class="bar-actions" id="results-actions" hidden>
+      <md-icon-button type="button" id="filter-results" aria-label="Filter results" title="Filter results"><svg class="icon" aria-hidden="true"><use href="/icons/android.svg#search"></use></svg></md-icon-button>
+      <md-icon-button type="button" id="open-sort" aria-label="Sort results" title="Sort results"><svg class="icon" aria-hidden="true"><use href="/icons/android.svg#sort"></use></svg></md-icon-button>
+      <md-icon-button type="button" id="open-more" aria-label="More options" title="More options"><svg class="icon" aria-hidden="true"><use href="/icons/android.svg#more-vert"></use></svg></md-icon-button>
+    </div>
+    <div class="bar-actions" id="bookmark-actions" hidden>
+      <md-icon-button type="button" id="filter-bookmarks" aria-label="Filter bookmarks" title="Filter bookmarks"><svg class="icon" aria-hidden="true"><use href="/icons/android.svg#search"></use></svg></md-icon-button>
+      <md-icon-button type="button" id="open-bookmark-sort" aria-label="Sort bookmarks" title="Sort bookmarks"><svg class="icon" aria-hidden="true"><use href="/icons/android.svg#sort"></use></svg></md-icon-button>
+    </div>
+    <div class="bar-actions" id="provider-actions" hidden>
+      <md-icon-button type="button" id="filter-providers" aria-label="Filter providers" title="Filter providers"><svg class="icon" aria-hidden="true"><use href="/icons/android.svg#search"></use></svg></md-icon-button>
+    </div>
+    <div class="bar-actions" id="history-actions" hidden>
+      <md-icon-button type="button" id="clear-history" aria-label="Clear search history" title="Clear search history"><svg class="icon" aria-hidden="true"><use href="/icons/android.svg#delete-sweep"></use></svg></md-icon-button>
     </div>
   </header>
 
@@ -40,124 +44,175 @@
   </aside>
 
   <main class="layout">
-    <section class="main-panel" id="search-view" aria-labelledby="search-heading">
-      <div class="search-hero">
-        <div class="intro">
-          <h1 id="search-heading">Find torrents</h1>
-          <p>Search across multiple providers in one place.</p>
+    <section id="home-view" class="home-view" aria-labelledby="home-title">
+      <svg class="home-logo" aria-hidden="true"><use href="/icons/android.svg#logo"></use></svg>
+      <h1 id="home-title">Torrent Search</h1>
+      <form class="search-form" id="search-form" role="search">
+        <md-filled-text-field id="query" name="q" type="search" aria-label="Search query" placeholder="Search torrents" required>
+          <svg class="icon" aria-hidden="true" slot="leading-icon"><use href="/icons/android.svg#search"></use></svg>
+        </md-filled-text-field>
+        <md-icon-button type="button" id="clear-query" aria-label="Clear search" title="Clear search"><svg class="icon" aria-hidden="true"><use href="/icons/android.svg#close"></use></svg></md-icon-button>
+        <div class="category-chips" id="category-chips" role="group" aria-label="Categories"></div>
+        <div class="home-buttons">
+          <md-filled-button type="submit" id="submit-search" disabled><svg class="icon" aria-hidden="true" slot="icon"><use href="/icons/android.svg#search"></use></svg>Search</md-filled-button>
+          <md-outlined-button type="button" id="submit-browse" disabled><svg class="icon" aria-hidden="true" slot="icon"><use href="/icons/android.svg#browse"></use></svg>Browse</md-outlined-button>
         </div>
-
-        <form class="search-form" id="search-form" role="search">
-          <md-outlined-text-field id="query" name="q" type="search" aria-label="Search query" label="Search torrents" required>
-            <span slot="leading-icon" class="search-icon" aria-hidden="true"></span>
-          </md-outlined-text-field>
-          <md-outlined-select id="category" name="category" aria-label="Category">
-            <md-select-option value="All" selected><div slot="headline">All categories</div></md-select-option>
-            <md-select-option value="Anime"><div slot="headline">Anime</div></md-select-option>
-            <md-select-option value="Apps"><div slot="headline">Apps</div></md-select-option>
-            <md-select-option value="Books"><div slot="headline">Books</div></md-select-option>
-            <md-select-option value="Games"><div slot="headline">Games</div></md-select-option>
-            <md-select-option value="Movies"><div slot="headline">Movies</div></md-select-option>
-            <md-select-option value="Music"><div slot="headline">Music</div></md-select-option>
-            <md-select-option value="Series"><div slot="headline">Series</div></md-select-option>
-            <md-select-option value="Other"><div slot="headline">Other</div></md-select-option>
-          </md-outlined-select>
-          <md-filled-button type="submit" id="submit-search" disabled>Search</md-filled-button>
-        </form>
-      </div>
-
-      <section id="matches" aria-labelledby="results-heading">
-        <div class="result-header">
-          <div>
-            <h2 id="results-heading">Results</h2>
-            <p id="search-status" role="status"></p>
-          </div>
-          <div class="result-controls" id="result-controls" hidden>
-            <md-outlined-select id="result-provider" aria-label="Filter by source">
-              <md-select-option value="" selected><div slot="headline">All sources</div></md-select-option>
-            </md-outlined-select>
-            <md-outlined-select id="sort" aria-label="Sort results">
-              <md-select-option value="seeders" selected><div slot="headline">Most seeders</div></md-select-option>
-              <md-select-option value="newest"><div slot="headline">Newest</div></md-select-option>
-              <md-select-option value="size"><div slot="headline">Largest size</div></md-select-option>
-              <md-select-option value="name"><div slot="headline">Name A–Z</div></md-select-option>
-            </md-outlined-select>
-          </div>
-        </div>
-        <md-linear-progress id="search-meter" aria-label="Provider search progress" hidden></md-linear-progress>
-        <details class="search-progress" id="search-progress" hidden>
-          <summary id="progress-heading">Provider activity</summary>
-          <ul id="provider-progress"></ul>
-        </details>
-        <div class="empty" id="search-empty">
-          <span class="empty-icon" aria-hidden="true"><span class="search-icon"></span></span>
-          <h3 id="empty-heading">Ready to search</h3>
-          <p id="empty-caption">Results from your selected providers will appear here.</p>
-        </div>
-        <ul class="torrent-list" id="results" aria-label="Search results" hidden></ul>
-        <md-outlined-button id="show-more" class="show-more" type="button" hidden>Show more results</md-outlined-button>
+        <md-text-button id="home-providers" type="button" hidden>Search providers</md-text-button>
+      </form>
+      <section class="recent-section" id="recent-section" aria-labelledby="recent-heading" hidden>
+        <h3 id="recent-heading">Recent searches</h3><ul class="history-list" id="recent-searches"></ul>
       </section>
     </section>
 
-    <aside id="search-sidebar" class="sidebar" aria-label="Search providers">
-      <details id="provider-panel" open>
-        <summary>
-          <span><strong>Providers</strong><small id="provider-count">Loading providers</small></span>
-        </summary>
-        <div class="provider-settings">
-          <label class="safe-setting">
-            <span><strong>Safe mode</strong><small>Hide adult and flagged providers</small></span>
-            <md-switch id="safe-mode" aria-label="Safe mode" selected></md-switch>
-          </label>
-          <div class="provider-tools">
-            <md-text-button id="recommended" type="button" disabled>Use defaults</md-text-button>
-            <md-text-button id="clear-providers" type="button" disabled>Clear</md-text-button>
-          </div>
-          <div id="providers"></div>
-          <md-outlined-button id="retry-providers" type="button" hidden>Retry</md-outlined-button>
+    <section id="results-view" aria-label="Results" hidden>
+      <div class="toolbar">
+        <div class="browse-filters" id="browse-filters" hidden>
+          <md-outlined-select menu-positioning="fixed" id="browse-mode" aria-label="Browse order">
+            <md-select-option value="latest" selected><div slot="headline">Latest</div></md-select-option>
+            <md-select-option value="top"><div slot="headline">Top</div></md-select-option>
+          </md-outlined-select>
+          <md-outlined-select menu-positioning="fixed" id="browse-category" aria-label="Category"><md-select-option value="All" selected><div slot="headline">All categories</div></md-select-option><md-select-option value="Anime"><div slot="headline">Anime</div></md-select-option><md-select-option value="Apps"><div slot="headline">Apps</div></md-select-option><md-select-option value="Books"><div slot="headline">Books</div></md-select-option><md-select-option value="Games"><div slot="headline">Games</div></md-select-option><md-select-option value="Movies"><div slot="headline">Movies</div></md-select-option><md-select-option value="Music"><div slot="headline">Music</div></md-select-option><md-select-option value="Series"><div slot="headline">Series</div></md-select-option><md-select-option value="Other"><div slot="headline">Other</div></md-select-option></md-outlined-select>
         </div>
-      </details>
-    </aside>
-
-    <section class="main-panel" id="bookmark-view" aria-labelledby="bookmark-heading" hidden>
-      <div class="intro">
-        <h1 id="bookmark-heading">Bookmarks</h1>
-        <p id="bookmark-caption">Your saved torrents in this browser.</p>
+        <md-filter-chip id="dead-torrents" label="Dead torrents" selected has-selected-icon><svg class="icon" aria-hidden="true" slot="icon"><use href="/icons/android.svg#heart-broken"></use></svg><svg class="icon" aria-hidden="true" slot="selected-icon"><use href="/icons/android.svg#heart-broken"></use></svg></md-filter-chip>
+        <md-filter-chip id="hide-viewed" label="Hide viewed" has-selected-icon><svg class="icon" aria-hidden="true" slot="icon"><use href="/icons/android.svg#visibility-off"></use></svg><svg class="icon" aria-hidden="true" slot="selected-icon"><use href="/icons/android.svg#visibility-off"></use></svg></md-filter-chip>
+        <md-outlined-select menu-positioning="fixed" id="result-provider" aria-label="Filter by source">
+          <md-select-option value="" selected><div slot="headline">Providers</div></md-select-option>
+        </md-outlined-select>
       </div>
+      <md-outlined-text-field class="inline-filter" id="result-query" type="search" aria-label="Filter results by name" label="Filter results" hidden></md-outlined-text-field>
+      <md-linear-progress id="search-meter" aria-label="Provider progress" hidden></md-linear-progress>
+      <div class="result-header">
+        <p id="search-status" role="status"></p>
+        <md-text-button id="toggle-progress" type="button" aria-expanded="false" aria-controls="search-progress" hidden><svg class="icon" aria-hidden="true" slot="icon"><use href="/icons/android.svg#info"></use></svg><span id="error-count"></span></md-text-button>
+      </div>
+      <details class="search-progress" id="search-progress" hidden>
+        <summary id="progress-heading">Provider activity</summary>
+        <ul id="provider-progress"></ul>
+      </details>
+      <div class="empty" id="search-empty">
+        <svg class="icon" aria-hidden="true"><use href="/icons/android.svg#search"></use></svg>
+        <h2 id="empty-heading">Searching providers</h2>
+        <p id="empty-caption"></p>
+      </div>
+      <ul class="torrent-list" id="results" aria-label="Torrent results" hidden></ul>
+      <md-outlined-button id="show-more" class="show-more" type="button" hidden>Show more results</md-outlined-button>
+    </section>
+
+    <section id="bookmarks-view" aria-label="Bookmarks" hidden>
+      <md-outlined-text-field class="inline-filter" id="bookmark-query" type="search" aria-label="Filter bookmarks by name" label="Filter bookmarks" hidden></md-outlined-text-field>
       <div class="empty" id="bookmarks-empty">
-        <span class="empty-icon bookmark-shape" aria-hidden="true">☆</span>
-        <h2>No bookmarks yet</h2>
-        <p>Save a torrent from your search results to find it here later.</p>
-        <md-outlined-button href="#search">Go to search</md-outlined-button>
+        <svg class="icon" aria-hidden="true"><use href="/icons/android.svg#bookmarks"></use></svg>
+        <h2 id="bookmarks-empty-heading">No bookmarks</h2>
+        <p id="bookmark-caption">Save torrents from the torrent actions sheet.</p>
       </div>
       <ul class="torrent-list" id="bookmarks" aria-label="Saved torrents" hidden></ul>
     </section>
+
+    <section id="history-view" aria-label="Search history" hidden>
+      <div class="empty" id="history-empty"><svg class="icon" aria-hidden="true"><use href="/icons/android.svg#history"></use></svg><h2>No search history</h2></div>
+      <ul class="history-list" id="search-history" aria-label="Previous searches"></ul>
+    </section>
+
+    <section id="providers-view" aria-label="Search providers" hidden>
+      <div class="toolbar provider-toolbar">
+        <md-outlined-select menu-positioning="fixed" id="provider-category" aria-label="Category"><md-select-option value="All" selected><div slot="headline">All categories</div></md-select-option><md-select-option value="Anime"><div slot="headline">Anime</div></md-select-option><md-select-option value="Apps"><div slot="headline">Apps</div></md-select-option><md-select-option value="Books"><div slot="headline">Books</div></md-select-option><md-select-option value="Games"><div slot="headline">Games</div></md-select-option><md-select-option value="Movies"><div slot="headline">Movies</div></md-select-option><md-select-option value="Music"><div slot="headline">Music</div></md-select-option><md-select-option value="Series"><div slot="headline">Series</div></md-select-option><md-select-option value="Other"><div slot="headline">Other</div></md-select-option></md-outlined-select>
+        <md-outlined-select menu-positioning="fixed" id="provider-protection" aria-label="Protection">
+          <md-select-option value="all" selected><div slot="headline">Protection</div></md-select-option>
+          <md-select-option value="protected"><div slot="headline">Browser challenge</div></md-select-option>
+          <md-select-option value="unprotected"><div slot="headline">Unprotected</div></md-select-option>
+        </md-outlined-select>
+      </div>
+      <md-outlined-text-field class="inline-filter" id="provider-query" type="search" aria-label="Filter providers by name" label="Filter providers" hidden></md-outlined-text-field>
+      <div class="provider-tools">
+        <md-text-button id="recommended" type="button" disabled>Use defaults</md-text-button>
+        <md-text-button id="clear-providers" type="button" disabled>Clear</md-text-button>
+      </div>
+      <div id="providers"></div>
+      <p class="quiet-message" id="providers-empty" hidden>No matching providers</p>
+      <md-outlined-button id="retry-providers" type="button" hidden>Retry</md-outlined-button>
+    </section>
+
+    <section id="settings-view" aria-label="Settings" hidden>
+      <h2 class="settings-heading">Appearance</h2>
+      <div class="settings-card">
+        <fieldset class="theme-settings">
+          <legend>Dark theme</legend>
+          <div class="theme-modes">
+            <label><md-radio name="theme-mode" value="dark" aria-label="Dark"></md-radio><svg class="icon" aria-hidden="true"><use href="/icons/android.svg#dark-mode"></use></svg><span>On</span></label>
+            <label><md-radio name="theme-mode" value="light" aria-label="Light"></md-radio><svg class="icon" aria-hidden="true"><use href="/icons/android.svg#light-mode"></use></svg><span>Off</span></label>
+            <label><md-radio name="theme-mode" value="system" aria-label="Follow system" checked></md-radio><svg class="icon" aria-hidden="true"><use href="/icons/android.svg#phone-android"></use></svg><span>Follow system</span></label>
+          </div>
+        </fieldset>
+      </div>
+      <div class="settings-card">
+        <fieldset class="theme-settings">
+          <legend>Accent color</legend>
+          <div class="swatches">
+            <md-radio class="blue" name="theme-seed" value="#386bc0" aria-label="Blue"></md-radio>
+            <md-radio class="teal" name="theme-seed" value="#17786e" aria-label="Teal"></md-radio>
+            <md-radio class="purple" name="theme-seed" value="#7859ad" aria-label="Purple"></md-radio>
+            <md-radio class="rose" name="theme-seed" value="#ad566b" aria-label="Rose"></md-radio>
+            <md-radio class="amber" name="theme-seed" value="#9a621a" aria-label="Amber"></md-radio>
+          </div>
+          <label class="custom-color" for="custom-color">Custom color <input id="custom-color" type="color" value="#386bc0"></label>
+        </fieldset>
+      </div>
+      <h2 class="settings-heading">Search</h2>
+      <label class="settings-card settings-row">
+        <svg class="icon" aria-hidden="true"><use href="/icons/android.svg#shield-lock"></use></svg>
+        <span><strong>Safe mode</strong><small>Hide adult and flagged providers</small></span>
+        <md-switch id="safe-mode" aria-label="Safe mode" selected></md-switch>
+      </label>
+      <md-text-button id="settings-providers" class="settings-card settings-link" type="button"><svg class="icon" aria-hidden="true" slot="icon"><use href="/icons/android.svg#hub"></use></svg>Search providers</md-text-button>
+      <h2 class="settings-heading" id="install-heading">Web app</h2>
+      <md-text-button id="install-app" class="settings-card settings-link" type="button"><svg class="icon" aria-hidden="true" slot="icon"><use href="/icons/android.svg#download"></use></svg>Install app</md-text-button>
+    </section>
+
+    <section id="details-view" aria-labelledby="details-title" hidden>
+      <h2 id="details-title"></h2>
+      <div id="details-actions" class="details-actions"></div>
+      <h3 class="settings-heading">Torrent info</h3>
+      <div id="details-metadata" class="details-metadata"></div>
+    </section>
   </main>
 
-  <md-dialog id="appearance-dialog">
-    <h2 slot="headline">Appearance</h2>
-    <form slot="content" id="appearance-form" method="dialog">
-      <fieldset class="theme-settings">
-        <legend>Theme</legend>
-        <div class="theme-modes">
-          <label><md-radio name="theme-mode" value="system" aria-label="System" checked></md-radio>System</label>
-          <label><md-radio name="theme-mode" value="light" aria-label="Light"></md-radio>Light</label>
-          <label><md-radio name="theme-mode" value="dark" aria-label="Dark"></md-radio>Dark</label>
-        </div>
-      </fieldset>
-      <fieldset class="theme-settings">
-        <legend>Accent color</legend>
-        <div class="swatches">
-          <md-radio class="teal" name="theme-seed" value="#17786e" aria-label="Teal"></md-radio>
-          <md-radio class="blue" name="theme-seed" value="#386bc0" aria-label="Blue"></md-radio>
-          <md-radio class="purple" name="theme-seed" value="#7859ad" aria-label="Purple"></md-radio>
-          <md-radio class="rose" name="theme-seed" value="#ad566b" aria-label="Rose"></md-radio>
-          <md-radio class="amber" name="theme-seed" value="#9a621a" aria-label="Amber"></md-radio>
-        </div>
-        <label class="custom-color" for="custom-color">Custom color <input id="custom-color" type="color" value="#17786e"></label>
-      </fieldset>
+  <md-dialog id="sort-dialog">
+    <h2 slot="headline">Sort results</h2>
+    <form slot="content" id="sort-form" method="dialog">
+      <md-outlined-select id="sort" aria-label="Sort results">
+        <md-select-option value="seeders" selected><div slot="headline">Most seeders</div></md-select-option>
+        <md-select-option value="newest"><div slot="headline">Newest</div></md-select-option>
+        <md-select-option value="size"><div slot="headline">Largest size</div></md-select-option>
+        <md-select-option value="name"><div slot="headline">Name A–Z</div></md-select-option>
+      </md-outlined-select>
     </form>
-    <div slot="actions"><md-text-button type="submit" form="appearance-form">Done</md-text-button></div>
+    <div slot="actions"><md-text-button type="submit" form="sort-form">Done</md-text-button></div>
+  </md-dialog>
+
+  <md-dialog id="more-dialog">
+    <h2 slot="headline">Search options</h2>
+    <div slot="content" class="more-options">
+      <md-text-button type="button" id="more-providers"><svg class="icon" aria-hidden="true" slot="icon"><use href="/icons/android.svg#hub"></use></svg>Search providers</md-text-button>
+      <md-text-button type="button" id="more-settings"><svg class="icon" aria-hidden="true" slot="icon"><use href="/icons/android.svg#settings"></use></svg>Settings</md-text-button>
+    </div>
+  </md-dialog>
+
+  <md-dialog id="actions-dialog" class="action-sheet" aria-label="Torrent actions">
+    <div slot="headline" class="sheet-header">
+      <div id="sheet-torrent"></div>
+      <md-icon-button type="button" id="sheet-bookmark" aria-label="Bookmark torrent" title="Bookmark torrent"><svg class="icon" aria-hidden="true"><use href="/icons/android.svg#bookmark"></use></svg></md-icon-button>
+    </div>
+    <div slot="content" class="sheet-options">
+      <div id="sheet-actions"></div>
+    </div>
+  </md-dialog>
+
+  <md-dialog id="clear-history-dialog">
+    <h2 slot="headline">Clear search history?</h2>
+    <form id="clear-history-form" method="dialog" slot="content">
+      <p>Recent searches saved in this browser will be removed.</p>
+    </form>
+    <div slot="actions"><md-text-button type="submit" form="clear-history-form" value="cancel">Cancel</md-text-button><md-text-button type="submit" form="clear-history-form" value="clear">Clear</md-text-button></div>
   </md-dialog>
 
   <md-dialog id="provider-access-dialog">
@@ -185,20 +240,7 @@
   <div class="toast" id="notice" role="status" hidden></div>
 
   <template id="result-template">
-    <li class="torrent">
-      <div class="torrent-top">
-        <div class="torrent-description">
-          <div class="torrent-tags"></div>
-          <h3 class="torrent-title"></h3>
-          <div class="torrent-meta"></div>
-        </div>
-        <dl class="torrent-stats">
-          <div><dt>Seeds</dt><dd data-stat="seeders"></dd></div>
-          <div><dt>Peers</dt><dd data-stat="peers"></dd></div>
-        </dl>
-      </div>
-      <div class="torrent-actions"></div>
-    </li>
+    <li><button class="torrent" type="button"></button></li>
   </template>
 </body>
 </html>

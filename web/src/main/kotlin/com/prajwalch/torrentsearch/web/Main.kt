@@ -61,45 +61,12 @@ internal fun Application.torrentSearchWeb(search: WebSearch) {
         route("/api") {
             get("/health") { call.json(mapOf("status" to "ok")) }
             get("/providers") { call.json(search.providerInfo) }
-            get("/search") {
-                val params = call.request.queryParameters
-                val query = params["q"].orEmpty().trim()
-                if (query.length !in 1..200 || query.any(Char::isISOControl)) {
-                    return@get call.error(HttpStatusCode.BadRequest, "Enter a search of 1–200 characters.")
-                }
-                val category = params["category"]?.let { name ->
-                    Category.entries.firstOrNull { it.name == name }
-                } ?: if ("category" in params) {
-                    return@get call.error(HttpStatusCode.BadRequest, "Unknown category.")
-                } else Category.All
-                val safeMode = params["safe"] != "false"
-                val ids = params["providers"]?.split(',')?.filter(String::isNotBlank)?.toSet()
-                if (ids != null && ids.any { id -> search.providerInfo.none { it.id == id } }) {
-                    return@get call.error(HttpStatusCode.BadRequest, "Unknown provider.")
-                }
-                val selected = search.select(ids, category, safeMode)
-                if (selected.isEmpty()) {
-                    return@get call.error(HttpStatusCode.BadRequest, "Choose a provider for this category.")
-                }
-                if (call.request.headers["Sec-Fetch-Site"] == "cross-site") {
-                    return@get call.error(HttpStatusCode.Forbidden, "Search is available to this site only.")
-                }
-                if (!search.searchSlots.tryAcquire()) {
-                    return@get call.error(HttpStatusCode.ServiceUnavailable, "Search is busy. Try again shortly.")
-                }
-
-                try {
-                    call.response.header("X-Accel-Buffering", "no")
-                    call.respondTextWriter(ContentType.parse("application/x-ndjson")) {
-                        search.search(selected, query, category, safeMode).collect { batch ->
-                            write(Json.encodeToString(batch))
-                            write("\n")
-                            flush()
-                        }
-                    }
-                } finally {
-                    search.searchSlots.release()
-                }
+            get("/search") { call.streamTorrents(search) }
+            get("/browse") {
+                val mode = call.request.queryParameters["mode"] ?: "latest"
+                val browse = BrowseMode.entries.firstOrNull { it.name.equals(mode, ignoreCase = true) }
+                    ?: return@get call.error(HttpStatusCode.BadRequest, "Unknown browse mode.")
+                call.streamTorrents(search, browse)
             }
             post("/magnet/{token}") {
                 val token = call.parameters["token"].orEmpty()
@@ -131,6 +98,44 @@ internal fun Application.torrentSearchWeb(search: WebSearch) {
                 } else emptyList()
             }
         }
+    }
+}
+
+private suspend fun ApplicationCall.streamTorrents(search: WebSearch, browse: BrowseMode? = null) {
+    val params = request.queryParameters
+    val query = params["q"].orEmpty().trim()
+    if (browse == null && (query.length !in 1..200 || query.any(Char::isISOControl))) {
+        return error(HttpStatusCode.BadRequest, "Enter a search of 1–200 characters.")
+    }
+    val categoryName = params["category"] ?: Category.All.name
+    val category = Category.entries.firstOrNull { it.name == categoryName }
+        ?: return error(HttpStatusCode.BadRequest, "Unknown category.")
+    val safeMode = params["safe"] != "false"
+    val ids = params["providers"]?.split(',')?.filter(String::isNotBlank)?.toSet()
+    if (ids != null && ids.any { id -> search.providerInfo.none { it.id == id } }) {
+        return error(HttpStatusCode.BadRequest, "Unknown provider.")
+    }
+    val selected = search.select(ids, category, safeMode, browse)
+    if (selected.isEmpty()) {
+        return error(HttpStatusCode.BadRequest, "Choose a provider for this category.")
+    }
+    if (request.headers["Sec-Fetch-Site"] == "cross-site") {
+        return error(HttpStatusCode.Forbidden, "Search is available to this site only.")
+    }
+    if (!search.searchSlots.tryAcquire()) {
+        return error(HttpStatusCode.ServiceUnavailable, "Search is busy. Try again shortly.")
+    }
+    try {
+        response.header("X-Accel-Buffering", "no")
+        respondTextWriter(ContentType.parse("application/x-ndjson")) {
+            search.search(selected, query, category, safeMode, browse).collect { batch ->
+                write(Json.encodeToString(batch))
+                write("\n")
+                flush()
+            }
+        }
+    } finally {
+        search.searchSlots.release()
     }
 }
 

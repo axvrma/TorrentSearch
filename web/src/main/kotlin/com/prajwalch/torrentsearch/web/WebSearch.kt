@@ -3,8 +3,10 @@ package com.prajwalch.torrentsearch.web
 import com.prajwalch.torrentsearch.domain.model.Category
 import com.prajwalch.torrentsearch.domain.model.MagnetUri
 import com.prajwalch.torrentsearch.domain.model.Torrent
+import com.prajwalch.torrentsearch.provider.LatestTorrentsProvider
 import com.prajwalch.torrentsearch.provider.MagnetUriProvider
 import com.prajwalch.torrentsearch.provider.SearchProvider
+import com.prajwalch.torrentsearch.provider.TopTorrentsProvider
 import com.prajwalch.torrentsearch.util.FileSizeUtils
 
 import kotlinx.coroutines.CancellationException
@@ -31,6 +33,8 @@ internal class WebSearch(private val providers: List<SearchProvider>) {
             id = provider.id,
             name = provider.name,
             accessUrl = (provider.cloudflareSolverUrl ?: provider.url).safeUrl(),
+            homepage = provider.url.safeUrl(),
+            browseModes = BrowseMode.entries.filter { it.supports(provider) }.map { it.name.lowercase() },
             categories = provider.supportedCategories.map(Category::name).sorted(),
             restricted = provider.isRestricted,
             browserChallenge = provider.isCloudflareProtected,
@@ -39,12 +43,18 @@ internal class WebSearch(private val providers: List<SearchProvider>) {
         )
     }.sortedBy { it.name.lowercase() }
 
-    fun select(ids: Set<String>?, category: Category, safeMode: Boolean): List<SearchProvider> =
+    fun select(
+        ids: Set<String>?,
+        category: Category,
+        safeMode: Boolean,
+        browse: BrowseMode? = null,
+    ): List<SearchProvider> =
         providers.filter { provider ->
             val selected = ids?.contains(provider.id)
                 ?: providerInfo.any { it.id == provider.id && it.selected }
             selected && (!safeMode || !provider.isRestricted) &&
-                (category == Category.All || category in provider.supportedCategories)
+                (category == Category.All || category in provider.supportedCategories) &&
+                (browse == null || browse.supports(provider))
         }
 
     fun search(
@@ -52,12 +62,19 @@ internal class WebSearch(private val providers: List<SearchProvider>) {
         query: String,
         category: Category,
         safeMode: Boolean,
+        browse: BrowseMode? = null,
     ): Flow<SearchBatch> = channelFlow {
         selected.forEach { provider ->
             launch {
                 val batch = try {
                     val results = withTimeout(18_000) {
-                        upstreamRequests.withPermit { provider.search(query, category) }
+                        upstreamRequests.withPermit {
+                            when (browse) {
+                                BrowseMode.Latest -> (provider as LatestTorrentsProvider).getLastestTorrents(category)
+                                BrowseMode.Top -> (provider as TopTorrentsProvider).getTopTorrents(category)
+                                null -> provider.search(query, category)
+                            }
+                        }
                     }
                     val visible = results.asSequence()
                         .filter { !safeMode || !it.isNSFW }
@@ -135,6 +152,16 @@ internal class WebSearch(private val providers: List<SearchProvider>) {
     )
 }
 
+internal enum class BrowseMode {
+    Latest,
+    Top;
+
+    fun supports(provider: SearchProvider): Boolean = when (this) {
+        Latest -> provider is LatestTorrentsProvider
+        Top -> provider is TopTorrentsProvider
+    }
+}
+
 private val SearchProvider.isRestricted: Boolean
     get() = isUnsafe || supportedCategories.any(Category::isNSFW)
 
@@ -156,6 +183,8 @@ internal data class ProviderInfo(
     val id: String,
     val name: String,
     val accessUrl: String?,
+    val homepage: String?,
+    val browseModes: List<String>,
     val categories: List<String>,
     val restricted: Boolean,
     val browserChallenge: Boolean,

@@ -9,6 +9,7 @@ const shellFiles = [
   "/vendor/material-color.js",
   "/vendor/material-components.js",
   "/manifest.webmanifest",
+  "/icons/android.svg",
   "/icons/icon-192.png",
   "/icons/icon-512.png",
   "/icons/maskable-512.png",

@@ -134,13 +134,14 @@ See the [wiki](https://github.com/prajwalch/TorrentSearch/wiki) for setup instru
 
 ## Self-hosted web app
 
-The web app searches the built-in TorrentSearch providers from a JVM server and streams
-results to your browser. Choose providers and a category, sort results, open or copy
-magnets, and follow source and `.torrent` links when the provider supplies them.
-Preferences and bookmarks are stored in this browser. Safe mode starts enabled.
-Use **Appearance** to choose a Material 3 accent color and a light, dark, or
-system theme. The [Material Web](https://material-web.dev/) controls and the page
-share a palette generated from the selected color.
+The web app follows the Android layout for home, search, browse, bookmarks, and
+provider settings. It searches built-in providers from a JVM server and streams
+results to your browser. Use the category chips to search or browse recent and
+top torrents. Select a result for magnet, file, bookmark, and details actions.
+Preferences, search history, and bookmarks are stored in this browser.
+Safe mode starts enabled. Under **Settings**, choose a Material 3 accent color
+and a light, dark, or system theme. The [Material Web](https://material-web.dev/)
+controls and page share a palette generated from the selected color.
 
 ### Try it locally
 

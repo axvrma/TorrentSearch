@@ -1,7 +1,7 @@
 import { argbFromHex, hexFromArgb, Hct, SchemeTonalSpot, MaterialDynamicColors } from "/vendor/material-color.js";
 
 const key = "torrentsearch.appearance";
-const defaultSeed = "#17786e";
+const defaultSeed = "#386bc0";
 const darkPreference = matchMedia("(prefers-color-scheme: dark)");
 const contrastPreference = matchMedia("(prefers-contrast: more)");
 const modeInputs = [...document.querySelectorAll('md-radio[name="theme-mode"]')];
@@ -38,6 +38,7 @@ function applyTheme() {
   const scheme = new SchemeTonalSpot(sourceColor, dark, contrastPreference.matches ? 0.5 : 0);
   const root = document.documentElement;
   root.style.colorScheme = dark ? "dark" : "light";
+  root.dataset.theme = root.style.colorScheme;
 
   for (const role of roles) {
     const name = role.replace(/[A-Z]/g, letter => `-${letter.toLowerCase()}`);
@@ -79,7 +80,4 @@ customColor.addEventListener("input", () => {
 });
 darkPreference.addEventListener("change", applyTheme);
 contrastPreference.addEventListener("change", applyTheme);
-document.getElementById("open-appearance").addEventListener("click", () => {
-  document.getElementById("appearance-dialog").show();
-});
 applyTheme();

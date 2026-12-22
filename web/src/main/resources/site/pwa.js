@@ -1,10 +1,12 @@
 const installButton = document.getElementById("install-app");
 const installDialog = document.getElementById("install-dialog");
+const installHeading = document.getElementById("install-heading");
 const standalone = matchMedia("(display-mode: standalone)");
 let installPrompt;
 
 function showInstallButton() {
   installButton.hidden = standalone.matches || navigator.standalone === true;
+  installHeading.hidden = installButton.hidden;
 }
 
 window.addEventListener("beforeinstallprompt", event => {
@@ -14,6 +16,7 @@ window.addEventListener("beforeinstallprompt", event => {
 window.addEventListener("appinstalled", () => {
   installPrompt = undefined;
   installButton.hidden = true;
+  installHeading.hidden = true;
 });
 standalone.addEventListener("change", showInstallButton);
 showInstallButton();
