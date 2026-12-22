@@ -117,8 +117,9 @@ class TorrentActionsViewModel(
     }
 
     private fun prepareTorrentFileDownloadLink() {
-        if (torrent.fileDownloadLink != null) {
-            _torrentFileState.value = TorrentFileState.LinkReady(torrent.fileDownloadLink)
+        val fileDownloadLink = torrent.fileDownloadLink
+        if (fileDownloadLink != null) {
+            _torrentFileState.value = TorrentFileState.LinkReady(fileDownloadLink)
             return
         }
 

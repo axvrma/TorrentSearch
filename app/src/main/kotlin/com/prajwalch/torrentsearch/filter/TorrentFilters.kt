@@ -39,9 +39,7 @@ object TorrentFilters {
         val todayDate = LocalDate.now()
 
         return blk@{
-            if (it.uploadDate == null) return@blk false
-
-            val uploadDate = it.uploadDate.toLocalDate()
+            val uploadDate = it.uploadDate?.toLocalDate() ?: return@blk false
             (uploadDate.year == todayDate.year) &&
                     (uploadDate.month == todayDate.month) &&
                     (uploadDate.dayOfMonth == (todayDate.dayOfMonth - 2))
@@ -55,9 +53,7 @@ object TorrentFilters {
         val lastWeekSunday = lastWeekSaturday - 6
 
         return blk@{
-            if (it.uploadDate == null) return@blk true
-
-            val uploadDate = it.uploadDate.toLocalDate()
+            val uploadDate = it.uploadDate?.toLocalDate() ?: return@blk true
             (uploadDate.year == todayDate.year) &&
                     (uploadDate.month == todayDate.month) &&
                     (uploadDate.dayOfMonth in lastWeekSunday..lastWeekSaturday)
@@ -68,9 +64,7 @@ object TorrentFilters {
         val todayDate = LocalDate.now()
 
         return blk@{
-            if (it.uploadDate == null) return@blk false
-
-            val uploadDate = it.uploadDate.toLocalDate()
+            val uploadDate = it.uploadDate?.toLocalDate() ?: return@blk false
             (uploadDate.year == todayDate.year) && (uploadDate.month == (todayDate.month - 1))
         }
     }
@@ -92,9 +86,7 @@ object TorrentFilters {
         )
 
         return blk@{
-            if (it.uploadDate == null) return@blk false
-
-            val uploadDate = it.uploadDate.toLocalDate()
+            val uploadDate = it.uploadDate?.toLocalDate() ?: return@blk false
             (uploadDate.year in startDate.year..endDate.year) &&
                     (uploadDate.month in startDate.month..endDate.month) &&
                     (uploadDate.dayOfMonth in startDate.dayOfMonth..endDate.dayOfMonth)
