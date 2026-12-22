@@ -1,6 +1,5 @@
 package com.prajwalch.torrentsearch.domain
 
-import android.net.Uri
 import android.util.Log
 
 import com.prajwalch.torrentsearch.data.repository.SettingsRepository
@@ -55,10 +54,9 @@ class TorrentQueryService(
         val enabledProviders = searchProviderManager.getEnabledProviders(category)
         if (enabledProviders.isEmpty()) return@channelFlow
 
-        val encodedQuery = Uri.encode(query)!!
         enabledProviders.forEach {
             launch {
-                val result = runCatchingProvider(it) { search(encodedQuery, category) }
+                val result = runCatchingProvider(it) { search(query, category) }
                 send(result)
             }
         }

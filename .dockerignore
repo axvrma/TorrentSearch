@@ -1,0 +1,16 @@
+**
+!gradlew
+!LICENSE
+!gradle/
+!gradle/libs.versions.toml
+!gradle/wrapper/
+!gradle/wrapper/**
+!search-core/
+!search-core/build.gradle.kts
+!search-core/src/
+!search-core/src/**
+!web/
+!web/build.gradle.kts
+!web/settings.gradle.kts
+!web/src/
+!web/src/**

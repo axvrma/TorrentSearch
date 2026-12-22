@@ -96,6 +96,7 @@ room {
 }
 
 dependencies {
+    implementation(project(":search-core"))
     coreLibraryDesugaring(libs.desugar.jdk.libs)
 
     implementation(libs.androidx.activity.compose)

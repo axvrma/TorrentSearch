@@ -12,6 +12,8 @@ import com.prajwalch.torrentsearch.torznab.TorznabFunctions
 import com.prajwalch.torrentsearch.torznab.TorznabResultsXmlParser
 import com.prajwalch.torrentsearch.torznab.TorznabUtils
 
+import io.ktor.http.encodeURLParameter
+
 /** A search provider which is based on Torznab specification. */
 class TorznabSearchProvider(
     private val config: TorznabConfig,
@@ -39,7 +41,7 @@ class TorznabSearchProvider(
             // Force client to include all attributes.
             append("&extended=1")
             append("&t=${TorznabFunctions.SEARCH}")
-            append("&q=$query")
+            append("&q=${query.encodeURLParameter()}")
 
             if (category != Category.All) {
                 val categoriesId = getCategoriesId(category = category)

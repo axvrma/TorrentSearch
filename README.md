@@ -27,6 +27,7 @@
    * [Safe mode](#safe-mode)
    * [Integrations](#integrations)
    * [Material 3 design](#material-3-design)
+- [Self-hosted web app](#self-hosted-web-app)
 - [Building from source](#building-from-source)
    * [Command line](#command-line)
 - [Contributing](#contributing)
@@ -130,6 +131,40 @@ See the [wiki](https://github.com/prajwalch/TorrentSearch/wiki) for setup instru
 
 - Clean, easy-to-use interface
 - Adapts to your wallpaper and system theme, with full light/dark mode support
+
+## Self-hosted web app
+
+The web app searches the built-in TorrentSearch providers from a JVM server and streams
+results to your browser. Choose providers and a category, sort results, open or copy
+magnets, and follow source and `.torrent` links when the provider supplies them.
+Preferences and bookmarks are stored in this browser. Safe mode starts enabled.
+
+### Try it locally
+
+With JDK 17 or later, run this from the repository root.
+
+```sh
+./gradlew -p web run
+```
+
+Open [localhost:8080](http://127.0.0.1:8080). The web build uses its own Gradle settings
+and needs no Android SDK. Set `PORT` to change the local port.
+
+### Run with Docker Compose
+
+```sh
+docker compose up --build -d
+```
+
+The default port is 8080 on the host loopback interface. Set `WEB_PORT` to change it
+and `BIND_ADDRESS` to a LAN or VPN IP to permit direct access on that interface.
+The service has no built-in login. Use a trusted network or an authenticated reverse
+proxy. The health endpoint is `/api/health`.
+
+Search availability depends on what the homelab can reach. Providers that require a
+browser challenge may fail, which is shown under provider activity. Custom Torznab
+indexers and Android-only interactions are currently available in the Android app.
+If a deferred magnet expires, search again to obtain a fresh result.
 
 ## Building from source
 

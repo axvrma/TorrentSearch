@@ -41,7 +41,7 @@ import kotlinx.serialization.json.JsonElement
 class CloudflareChallengeException(url: String) :
     Exception("Cloudflare challenge encountered [url=$url]")
 
-class NetworkClient(private val settingsRepository: SettingsRepository) {
+class NetworkClient(private val settingsRepository: SettingsRepository) : ProviderHttpClient {
     companion object {
         private const val LOG_TAG = "NetworkClient"
 
@@ -156,7 +156,7 @@ class NetworkClient(private val settingsRepository: SettingsRepository) {
      * Makes a GET request and returns the response parsed as JSON or `null`
      * if parsing fails.
      */
-    suspend fun getJson(url: String, headers: Map<String, String> = emptyMap()): JsonElement? {
+    override suspend fun getJson(url: String, headers: Map<String, String>): JsonElement? {
         Log.d(LOG_TAG, "getJson()")
 
         val rawText = getText(url, headers)
@@ -172,7 +172,7 @@ class NetworkClient(private val settingsRepository: SettingsRepository) {
     /**
      * Makes a GET request and returns the response as raw text.
      */
-    suspend fun getText(url: String, headers: Map<String, String> = emptyMap()): String {
+    override suspend fun getText(url: String, headers: Map<String, String>): String {
         Log.d(LOG_TAG, "getText()")
         return get(url, headers).bodyAsText()
     }
@@ -180,7 +180,7 @@ class NetworkClient(private val settingsRepository: SettingsRepository) {
     /**
      * Makes a GET request and returns the response.
      */
-    suspend fun get(url: String, headers: Map<String, String> = emptyMap()): HttpResponse {
+    override suspend fun get(url: String, headers: Map<String, String>): HttpResponse {
         Log.d(LOG_TAG, "get() [url=$url, headers=$headers]")
 
         val response = ktorClient.get(urlString = url) {
@@ -199,7 +199,7 @@ class NetworkClient(private val settingsRepository: SettingsRepository) {
      * Makes a POST request with the given headers and returns the response
      * parsed as JSON or `null` if parsing fails or response is empty.
      */
-    suspend fun postJson(url: String, headers: Map<String, String> = emptyMap()): JsonElement? {
+    override suspend fun postJson(url: String, headers: Map<String, String>): JsonElement? {
         Log.d(LOG_TAG, "postText() [url=$url, headers=$headers]")
 
         val response = ktorClient.post(urlString = url) {
@@ -222,7 +222,7 @@ class NetworkClient(private val settingsRepository: SettingsRepository) {
      * Makes a POST request with the given JSON payload and returns the
      * response parsed as JSON or `null` if parsing fails or response is empty.
      */
-    suspend fun postJson(url: String, payload: JsonElement): JsonElement? {
+    override suspend fun postJson(url: String, payload: JsonElement): JsonElement? {
         Log.d(LOG_TAG, "postJson() [url=$url, payload=$payload]")
 
         val payloadString = payload.toString()
@@ -257,7 +257,7 @@ class NetworkClient(private val settingsRepository: SettingsRepository) {
     /**
      * Makes a request containing form parameters encoded using the `x-www-form-urlencoded format`.
      */
-    suspend fun submitForm(url: String, formData: Map<String, String>): String {
+    override suspend fun submitForm(url: String, formData: Map<String, String>): String {
         val response = ktorClient.submitForm(
             url = url,
             formParameters = parameters {

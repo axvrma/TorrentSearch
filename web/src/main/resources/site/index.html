@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>TorrentSearch</title>
+  <link rel="stylesheet" href="/style.css">
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+  <header class="top-bar">
+    <div class="top-inner">
+      <a class="brand" href="/" aria-label="TorrentSearch home">
+        <span class="brand-icon" aria-hidden="true"><i></i></span>
+        Torrent<span>Search</span>
+      </a>
+      <nav aria-label="Main navigation">
+        <a href="#search" data-view="search" aria-current="page">Search</a>
+        <a href="#bookmarks" data-view="bookmarks">Bookmarks<span id="bookmark-count" class="count" hidden></span></a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="layout">
+    <section class="main-panel" id="search-view" aria-labelledby="search-heading">
+      <div class="intro">
+        <h1 id="search-heading">Find torrents</h1>
+        <p>Search across multiple providers in one place.</p>
+      </div>
+
+      <form class="search-form" id="search-form" role="search">
+        <label class="sr-only" for="query">Search query</label>
+        <div class="query-wrap">
+          <span class="search-icon" aria-hidden="true"></span>
+          <input id="query" name="q" type="search" placeholder="Search torrents" maxlength="200" required>
+        </div>
+        <label class="sr-only" for="category">Category</label>
+        <select id="category" name="category">
+          <option value="All">All categories</option>
+          <option>Anime</option>
+          <option>Apps</option>
+          <option>Books</option>
+          <option>Games</option>
+          <option>Movies</option>
+          <option>Music</option>
+          <option>Series</option>
+          <option>Other</option>
+          <option id="adult-category" value="Porn" hidden>Adult</option>
+        </select>
+        <button class="primary" id="submit-search" disabled>Search</button>
+      </form>
+
+      <section id="matches" aria-labelledby="results-heading">
+        <div class="result-header">
+          <div>
+            <h2 id="results-heading">Results</h2>
+            <p id="search-status" role="status"></p>
+          </div>
+          <div class="result-controls" id="result-controls" hidden>
+            <label class="sr-only" for="result-provider">Filter by source</label>
+            <select id="result-provider"><option value="">All sources</option></select>
+            <label class="sr-only" for="sort">Sort results</label>
+            <select id="sort">
+              <option value="seeders">Most seeders</option>
+              <option value="newest">Newest</option>
+              <option value="size">Largest size</option>
+              <option value="name">Name A–Z</option>
+            </select>
+          </div>
+        </div>
+        <details class="search-progress" id="search-progress" hidden>
+          <summary id="progress-heading">Provider activity</summary>
+          <ul id="provider-progress"></ul>
+        </details>
+        <div class="empty" id="search-empty">
+          <span class="empty-icon" aria-hidden="true"><span class="search-icon"></span></span>
+          <h3 id="empty-heading">Ready to search</h3>
+          <p id="empty-caption">Results from your selected providers will appear here.</p>
+        </div>
+        <ul class="torrent-list" id="results" aria-label="Search results" hidden></ul>
+        <button id="show-more" class="button show-more" type="button" hidden>Show more results</button>
+      </section>
+    </section>
+
+    <aside id="search-sidebar" class="sidebar" aria-label="Search providers">
+      <details id="provider-panel" open>
+        <summary>
+          <span><strong>Providers</strong><small id="provider-count">Loading providers</small></span>
+        </summary>
+        <div class="provider-settings">
+          <label class="safe-setting">
+            <span><strong>Safe mode</strong><small>Hide adult and flagged providers</small></span>
+            <input id="safe-mode" type="checkbox" role="switch" checked>
+          </label>
+          <div class="provider-tools">
+            <button id="recommended" class="text-button" type="button" disabled>Use defaults</button>
+            <button id="clear-providers" class="text-button" type="button" disabled>Clear</button>
+          </div>
+          <div id="providers"></div>
+          <button id="retry-providers" class="button" type="button" hidden>Retry</button>
+        </div>
+      </details>
+    </aside>
+
+    <section class="main-panel" id="bookmark-view" aria-labelledby="bookmark-heading" hidden>
+      <div class="intro">
+        <h1 id="bookmark-heading">Bookmarks</h1>
+        <p id="bookmark-caption">Your saved torrents in this browser.</p>
+      </div>
+      <div class="empty" id="bookmarks-empty">
+        <span class="empty-icon bookmark-shape" aria-hidden="true">☆</span>
+        <h2>No bookmarks yet</h2>
+        <p>Save a torrent from your search results to find it here later.</p>
+        <a href="#search" class="button">Go to search</a>
+      </div>
+      <ul class="torrent-list" id="bookmarks" aria-label="Saved torrents" hidden></ul>
+    </section>
+  </main>
+
+  <div class="toast" id="notice" role="status" hidden></div>
+
+  <template id="result-template">
+    <li class="torrent">
+      <div class="torrent-top">
+        <div class="torrent-description">
+          <div class="torrent-tags"></div>
+          <h3 class="torrent-title"></h3>
+          <div class="torrent-meta"></div>
+        </div>
+        <dl class="torrent-stats">
+          <div><dt>Seeds</dt><dd data-stat="seeders"></dd></div>
+          <div><dt>Peers</dt><dd data-stat="peers"></dd></div>
+        </dl>
+      </div>
+      <div class="torrent-actions"></div>
+    </li>
+  </template>
+</body>
+</html>
